@@ -25,3 +25,27 @@ describe('saving to localStorage', () => {
     expect(saveSettings({ apiKey: '', model: 'claude-opus-5-5' })).toBe(false)
   })
 })
+
+describe('loadSettings', () => {
+  const withSaved = (value: string) => {
+    const s = fakeStorage()
+    s.setItem('esl-planner:settings:v1', value)
+    vi.stubGlobal('localStorage', s)
+  }
+  it('keeps a valid saved key and model', () => {
+    withSaved(JSON.stringify({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' }))
+    expect(loadSettings()).toEqual({ apiKey: 'sk-ant-x', model: 'claude-haiku-5-5' })
+  })
+  it('falls back to the default model when the saved one is no longer offered', () => {
+    withSaved(JSON.stringify({ apiKey: 'sk-ant-x', model: 'claude-retired-1' }))
+    expect(loadSettings()).toEqual({ apiKey: 'sk-ant-x', model: 'claude-opus-5-5' })
+  })
+  it('ignores malformed values', () => {
+    withSaved('null')
+    expect(loadSettings()).toEqual({ apiKey: '', model: 'claude-opus-5-5' })
+    withSaved(JSON.stringify({ apiKey: 42 }))
+    expect(loadSettings().apiKey).toBe('')
+    withSaved('{not json')
+    expect(loadSettings().model).toBe('claude-opus-5-5')
+  })
+})

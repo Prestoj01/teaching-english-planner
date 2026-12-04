@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { LessonPlanSchema, type LessonPlan } from './schema'
-import type { AiModelId } from './ai/models'
+import { AI_MODELS, type AiModelId } from './ai/models'
 
 /** Everything lives in the browser's localStorage: no accounts, no server, no cost. */
 
@@ -38,9 +38,18 @@ export function savePlans(plans: LessonPlan[]): boolean {
   }
 }
 
+/**
+ * Reads saved settings, keeping only values that are still valid. A model that has since been
+ * removed from the list (or a hand-edited value) falls back to the default instead of being sent to the API.
+ */
 export function loadSettings(): Settings {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }
+    const raw: unknown = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+    const saved = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Settings, unknown>>
+    return {
+      apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : DEFAULT_SETTINGS.apiKey,
+      model: AI_MODELS.some((m) => m.id === saved.model) ? (saved.model as AiModelId) : DEFAULT_SETTINGS.model,
+    }
   } catch {
     return DEFAULT_SETTINGS
   }
