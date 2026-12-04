@@ -140,7 +140,9 @@ export default function App() {
     return () => window.removeEventListener('hashchange', receive)
   }, [])
 
-  useEffect(() => savePlans(plans), [plans])
+  // If the browser won't store lessons (storage full or blocked), say so rather than lose work silently.
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => setStorageError(!savePlans(plans)), [plans])
   useReveal()
 
   const isSaved = !!current && !dirty && plans.some((p) => p.id === current.id)
@@ -225,6 +227,16 @@ export default function App() {
       </header>
 
       <main id="main" tabIndex={-1}>
+        {storageError && (
+          <div className="no-print">
+            <ErrorNote
+              title="This browser isn't saving your work"
+              message="It refused to store your lessons or settings: its storage may be full, or blocked in a private window. Everything is still here until you close this tab, so export a backup from My lessons now."
+              hint={null}
+              onDismiss={() => setStorageError(false)}
+            />
+          </div>
+        )}
         {tab === 'plan' && (
           <>
             <Hero />
@@ -301,7 +313,7 @@ export default function App() {
             }
           />
         )}
-        {tab === 'settings' && <Settings settings={settings} onSave={(s) => { setSettings(s); saveSettings(s) }} />}
+        {tab === 'settings' && <Settings settings={settings} onSave={(s) => { setSettings(s); if (!saveSettings(s)) setStorageError(true) }} />}
         {tab === 'about' && <About />}
       </main>
 

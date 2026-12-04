@@ -25,8 +25,17 @@ export function loadPlans(): LessonPlan[] {
   }
 }
 
-export function savePlans(plans: LessonPlan[]): void {
-  localStorage.setItem(PLANS_KEY, JSON.stringify(plans))
+/**
+ * Returns false if the browser refused to store the plans (storage full, or blocked in
+ * some private modes), so the app can warn instead of crashing or losing work silently.
+ */
+export function savePlans(plans: LessonPlan[]): boolean {
+  try {
+    localStorage.setItem(PLANS_KEY, JSON.stringify(plans))
+    return true
+  } catch {
+    return false
+  }
 }
 
 export function loadSettings(): Settings {
@@ -37,8 +46,14 @@ export function loadSettings(): Settings {
   }
 }
 
-export function saveSettings(s: Settings): void {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
+/** Returns false if the browser refused to store the settings. */
+export function saveSettings(s: Settings): boolean {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** Validate an imported backup file. Returns the plans or throws a readable error. */

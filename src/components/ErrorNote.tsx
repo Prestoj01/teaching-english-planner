@@ -2,8 +2,11 @@ import { Doodle } from './Doodle'
 import { Icon } from './Icon'
 
 /** A failed AI request, written as a red-pen note with ways forward rather than a bare message. */
-export function ErrorNote({ title = "Claude couldn't write that plan", message, onRetry, onSettings, onDismiss }: {
+export function ErrorNote({ title = "Claude couldn't write that plan", message, onRetry, onSettings, onDismiss,
+  hint = 'The free planner still works: press Generate plan to make one without AI.' }: {
   title?: string
+  /** A closing tip; pass null for errors that have nothing to do with generating a plan. */
+  hint?: string | null
   message: string
   onRetry?: () => void
   onSettings?: () => void
@@ -21,7 +24,7 @@ export function ErrorNote({ title = "Claude couldn't write that plan", message, 
           {!keyProblem && onRetry && <button onClick={onRetry}><Icon name="shuffle" /> Try again</button>}
           <button className="secondary" onClick={onDismiss}>Dismiss</button>
         </div>
-        <p className="hint">The free planner still works: press Generate plan to make one without AI.</p>
+        {hint && <p className="hint">{hint}</p>}
       </div>
     </div>
   )
