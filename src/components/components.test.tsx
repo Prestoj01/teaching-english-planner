@@ -55,6 +55,16 @@ describe('Library', () => {
     expect(html).toMatch(/aria-pressed="false"[^>]*>B1</)
     expect(html).not.toMatch(/>C2</)
   })
+  it('labels the search box for screen readers', () => {
+    expect(html).toContain('aria-label="Search your lessons"')
+  })
+  it('explains an empty search and offers a way back to every lesson', () => {
+    const none = renderToString(<Library plans={plans} initialQuery="zebra" onOpen={noop} onDelete={noop} onDuplicate={noop} onImport={noop} />)
+      .replaceAll('<!-- -->', '')
+    expect(none).toContain('No lessons match &quot;zebra&quot;.')
+    expect(none).toContain('Clear search and filters')
+    expect(none).not.toContain('class="lesson-card')
+  })
   it('shows the empty state with no lessons', () => {
     expect(renderToString(<Library plans={[]} onOpen={noop} onDelete={noop} onDuplicate={noop} onImport={noop} />)).toContain('Nothing saved yet')
   })

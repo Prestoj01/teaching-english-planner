@@ -12,10 +12,12 @@ interface Props {
   onDelete: (id: string) => void
   onDuplicate: (plan: LessonPlan) => void
   onImport: (plans: LessonPlan[]) => void
+  /** Starting search text; used by tests. */
+  initialQuery?: string
 }
 
-export function Library({ plans, onOpen, onDelete, onDuplicate, onImport }: Props) {
-  const [query, setQuery] = useState('')
+export function Library({ plans, onOpen, onDelete, onDuplicate, onImport, initialQuery = '' }: Props) {
+  const [query, setQuery] = useState(initialQuery)
   const [message, setMessage] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -51,7 +53,7 @@ export function Library({ plans, onOpen, onDelete, onDuplicate, onImport }: Prop
     <section className="library stack">
       <div className="library-head">
         <h2>Your saved lesson plans</h2>
-        <input type="search" placeholder="Search by title, topic, level or tag…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input type="search" aria-label="Search your lessons" placeholder="Search by title, topic, level or tag…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       <p className="hint">
         Lessons are saved only in this browser. Export a backup to move them to another device.
@@ -95,7 +97,18 @@ export function Library({ plans, onOpen, onDelete, onDuplicate, onImport }: Prop
       {shown.length === 0 ? (
         <div className="empty">
           <Doodle name="plane" size={88} className="float" />
-          <p className="hand">{plans.length === 0 ? 'Nothing saved yet. Plan a lesson and press Save.' : 'No lessons match those filters.'}</p>
+          {plans.length === 0 ? (
+            <p className="hand">Nothing saved yet. Plan a lesson and press Save.</p>
+          ) : (
+            <>
+              <p className="hand">
+                {q && filtering ? `No lessons match "${query}" with those filters.` : q ? `No lessons match "${query}".` : 'No lessons match those filters.'}
+              </p>
+              <button className="secondary small" onClick={() => { setQuery(''); setLevels([]); setFocuses([]); setTags([]) }}>
+                Clear search and filters
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <ul className="lesson-grid">

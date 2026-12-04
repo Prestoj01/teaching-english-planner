@@ -230,6 +230,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .doodle-head .doodle { margin: -6px 0 -6px -4px; }
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: var(--s-10) 0; color: var(--ink-2); }
 .empty p { font-size: var(--text-xl); margin: var(--s-3) 0 0; }
+.empty button { margin-top: var(--s-4); }
 .hero-apple { position: absolute; left: 8%; top: 12%; transform: rotate(-12deg); }
 .hero-plane { position: absolute; right: 0; bottom: -6%; transform: rotate(8deg); }
 
