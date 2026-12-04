@@ -4,6 +4,7 @@ import { generateTemplatePlan } from '../generator/templateGenerator'
 import type { LessonPlan, LessonRequest } from '../schema'
 import { About } from './About'
 import { formatClock } from './ClassroomMode'
+import { DEFAULT_REQUEST, validateRequest } from './LessonForm'
 import { Library } from './Library'
 import { Settings } from './Settings'
 import { MiniTimeline, studentShare, Timeline } from './Timeline'
@@ -67,5 +68,26 @@ describe('Settings and About', () => {
   it('About lists all five frameworks', () => {
     const html = renderToString(<About />)
     for (const f of ['PPP', 'TTT', 'TBL', 'ESA', 'PDP']) expect(html).toContain(`>${f}<`)
+  })
+})
+
+describe('lesson form validation', () => {
+  const errorFor = (over: Partial<LessonRequest>) => {
+    const r = validateRequest({ ...DEFAULT_REQUEST, ...over })
+    return r.ok ? '' : r.error
+  }
+  it('accepts the default request and trims the topic', () => {
+    const r = validateRequest({ ...DEFAULT_REQUEST, topic: '  Food  ' })
+    expect(r.ok && r.request.topic).toBe('Food')
+  })
+  it('treats a topic of only spaces as missing', () => {
+    expect(errorFor({ topic: '   ' })).toBe('Give the lesson a topic')
+  })
+  it('names the field and range in number errors', () => {
+    expect(errorFor({ durationMinutes: 0 })).toBe('Lessons must be at least 15 minutes long')
+    expect(errorFor({ durationMinutes: 500 })).toBe('Lessons can be at most 180 minutes long')
+    expect(errorFor({ classSize: 0 })).toBe('Class size must be at least 1')
+    expect(errorFor({ classSize: 2.5 })).toBe('Class size must be a whole number')
+    expect(errorFor({ classSize: Number.NaN })).toBe('Enter how many students are in the class')
   })
 })

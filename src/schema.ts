@@ -33,8 +33,15 @@ export const LessonRequestSchema = z.object({
   ageGroup: z.enum(AGE_GROUPS),
   focus: z.enum(FOCUS_TYPES),
   framework: z.enum(FRAMEWORKS),
-  durationMinutes: z.number().int().min(15).max(180),
-  classSize: z.number().int().min(1).max(60),
+  // Messages are shown to teachers in the form, so they name the field and the allowed range.
+  durationMinutes: z.number('Enter the lesson length in minutes')
+    .int('Lesson length must be a whole number of minutes')
+    .min(15, 'Lessons must be at least 15 minutes long')
+    .max(180, 'Lessons can be at most 180 minutes long'),
+  classSize: z.number('Enter how many students are in the class')
+    .int('Class size must be a whole number')
+    .min(1, 'Class size must be at least 1')
+    .max(60, 'Class size can be at most 60'),
   learnerL1: z.string(), // learners' first language, used for anticipated problems
   notes: z.string(), // anything else: "online class", "no projector", "exam prep"...
 })

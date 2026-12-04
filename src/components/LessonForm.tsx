@@ -27,6 +27,13 @@ export const DEFAULT_REQUEST: LessonRequest = {
   notes: '',
 }
 
+/** Checks the form before generating. A topic of only spaces counts as missing. */
+export function validateRequest(req: LessonRequest): { ok: true; request: LessonRequest } | { ok: false; error: string } {
+  const parsed = LessonRequestSchema.safeParse({ ...req, topic: req.topic.trim() })
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Please check the form.' }
+  return { ok: true, request: parsed.data }
+}
+
 interface Props {
   initial: LessonRequest
   aiAvailable: boolean
@@ -51,13 +58,13 @@ export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
   }
 
   function submit(mode: 'template' | 'ai') {
-    const parsed = LessonRequestSchema.safeParse(req)
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Please check the form.')
+    const result = validateRequest(req)
+    if (!result.ok) {
+      setError(result.error)
       return
     }
     setError('')
-    onGenerate(parsed.data, mode)
+    onGenerate(result.request, mode)
   }
 
   const fw = FRAMEWORK_INFO[req.framework]
