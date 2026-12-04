@@ -162,16 +162,20 @@ export default function App() {
     setBusy(true)
     lastAiRequest.current = req
     requestAnimationFrame(() => planRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-    // Loaded on demand so people who never use AI never download the SDK.
-    const ai = await import('./ai/claudeGenerator')
+    // Loaded on demand so people who never use AI never download the SDK. The download itself can fail
+    // (offline, or an old tab after the site was updated), so it sits inside the try to avoid a stuck skeleton.
+    let ai: typeof import('./ai/claudeGenerator') | undefined
     try {
+      ai = await import('./ai/claudeGenerator')
       const content = await ai.generateAiPlan(req, settings.apiKey, settings.model)
       resetUndo()
       setCurrent(toPlan(content, req, 'ai'))
       setDirty(true)
       revealPlan()
     } catch (e) {
-      setError(ai.describeAiError(e))
+      setError(ai
+        ? ai.describeAiError(e)
+        : "The AI part of the planner didn't load. Check your internet connection, or reload the page if the site was just updated.")
     } finally {
       setBusy(false)
     }
