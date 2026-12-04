@@ -72,7 +72,9 @@ export function downloadFile(filename: string, content: string, type: string): v
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Revoking straight after click() can cancel the download in some browsers (Safari especially),
+  // so give the browser a moment to start it first.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function slugify(s: string): string {
