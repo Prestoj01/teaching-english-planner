@@ -114,9 +114,20 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     let lock: { release: () => Promise<void> } | undefined
+    let open = true
     const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }
-    nav.wakeLock?.request('screen').then((l) => { lock = l }).catch(() => {})
+    const keepAwake = () => {
+      nav.wakeLock?.request('screen')
+        .then((l) => { if (open) lock = l; else l.release().catch(() => {}) })
+        .catch(() => {})
+    }
+    // Browsers drop the wake lock whenever the tab is hidden (say, to play a video), so ask again on return.
+    const onVisibility = () => { if (document.visibilityState === 'visible') keepAwake() }
+    keepAwake()
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
+      open = false
+      document.removeEventListener('visibilitychange', onVisibility)
       document.body.style.overflow = ''
       lock?.release().catch(() => {})
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
