@@ -87,6 +87,18 @@ export function parseImport(text: string): LessonPlan[] {
   return parsed.data
 }
 
+/**
+ * Splits imported plans into ones that are new to this library and ones that would replace a saved
+ * lesson with the same id (for example, restoring an older backup over lessons edited since).
+ */
+export function splitImport(existing: LessonPlan[], imported: LessonPlan[]): { fresh: LessonPlan[]; overlapping: LessonPlan[] } {
+  const ids = new Set(existing.map((p) => p.id))
+  return {
+    fresh: imported.filter((p) => !ids.has(p.id)),
+    overlapping: imported.filter((p) => ids.has(p.id)),
+  }
+}
+
 export function newId(): string {
   return crypto.randomUUID()
 }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, loadSettings, parseImport, savePlans, saveSettings } from './storage'
+import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, loadSettings, parseImport, savePlans, saveSettings, splitImport } from './storage'
+import type { LessonPlan } from './schema'
 
 function fakeStorage(setItem: (k: string, v: string) => void = () => {}) {
   const data = new Map<string, string>()
@@ -60,5 +61,17 @@ describe('parseImport', () => {
   })
   it('accepts an empty backup', () => {
     expect(parseImport('[]')).toEqual([])
+  })
+})
+
+describe('splitImport', () => {
+  const plan = (id: string) => ({ id }) as LessonPlan
+  it('separates new lessons from ones already in the library', () => {
+    const { fresh, overlapping } = splitImport([plan('a'), plan('b')], [plan('b'), plan('c')])
+    expect(fresh.map((p) => p.id)).toEqual(['c'])
+    expect(overlapping.map((p) => p.id)).toEqual(['b'])
+  })
+  it('treats everything as new in an empty library', () => {
+    expect(splitImport([], [plan('a')]).overlapping).toEqual([])
   })
 })

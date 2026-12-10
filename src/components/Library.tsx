@@ -3,7 +3,7 @@ import { downloadFile } from '../export'
 import { Doodle } from './Doodle'
 import { Icon } from './Icon'
 import { MiniTimeline } from './Timeline'
-import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, parseImport } from '../storage'
+import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, parseImport, splitImport } from '../storage'
 import { CEFR_LEVELS, FOCUS_TYPES, type LessonPlan } from '../schema'
 
 interface Props {
@@ -47,8 +47,17 @@ export function Library({ plans, onOpen, onDelete, onDuplicate, onImport, initia
     }
     try {
       const imported = parseImport(await file.text())
-      onImport(imported)
-      setMessage({ text: `Imported ${imported.length} lesson${imported.length === 1 ? '' : 's'}.`, failed: false })
+      const { fresh, overlapping } = splitImport(plans, imported)
+      const n = overlapping.length
+      // Ask before a backup overwrites lessons that may have been edited since it was made.
+      const replace = n === 0 || confirm(
+        `${n} lesson${n === 1 ? ' in this backup is' : 's in this backup are'} already in your library.\n\n`
+        + `OK: replace ${n === 1 ? 'it' : 'them'} with the backup's version.\nCancel: keep yours and import only the new lessons.`,
+      )
+      const toImport = replace ? imported : fresh
+      onImport(toImport)
+      const kept = replace ? '' : ` Kept your ${n} existing lesson${n === 1 ? '' : 's'}.`
+      setMessage({ text: `Imported ${toImport.length} lesson${toImport.length === 1 ? '' : 's'}.${kept}`, failed: false })
     } catch (e) {
       setMessage({ text: e instanceof Error ? e.message : 'Import failed.', failed: true })
     }
