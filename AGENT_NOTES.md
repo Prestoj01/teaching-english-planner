@@ -3,6 +3,36 @@
 Notes from the daily code-improvement agent (Claude, run on a schedule for Preston).
 Each run adds a dated entry. The newest date is how the agent picks which repo to work on next.
 
+## 2026-12-10
+
+Checks run before pushing: `npm ci`, `npm run lint`, `npm test` (59 → 68 tests), `npm run build`,
+and a headless-Chromium pass over the built site (`vite preview`): plan, library, settings and about pages render
+with no console errors, plus a scenario for each change below (blocked storage, 5 MB+ file, overlapping backup,
+blank topic, oversized share link, a ClassroomMode chunk that fails to download).
+
+Changes:
+- Settings: `onSave` now returns whether storage accepted the write; a refused save shows "Not saved…" instead of "Saved".
+- Library import: files over 5 MB are refused before reading (`MAX_IMPORT_BYTES`, also checked in `parseImport`),
+  and failed imports use the red error style with `role="alert"` instead of the green confirm style.
+- Library import: if a backup contains lessons already in the library (same id), a confirm asks whether to replace
+  them; Cancel keeps the saved versions and imports only new ones (`splitImport` in storage.ts).
+- Lesson form: `validateRequest` returns the failing `field`; that input gets `aria-invalid`, `aria-describedby`
+  pointing at the message, a red border, and focus. Note: class size and length also have native `min`/`max`, so
+  "Generate plan" (a submit button) shows the browser's own bubble for those; the app's check covers "Generate with AI".
+- Share links: decoding stops once the JSON passes 1 MB (`MAX_SHARE_JSON_BYTES`), so a short crafted link can't
+  decompress into hundreds of MB.
+- Classroom mode and Handouts are lazy chunks; a failed download used to unmount the whole app (no error boundary).
+  `LoadBoundary` now shows a note and keeps the plan on screen.
+
+Ideas for later:
+- `lazy()` caches a failed import, so after a chunk fails the button keeps failing until reload. A retrying
+  loader (re-calling `import()` on the next open) would recover once the connection is back.
+- In classroom mode, after time is up and paused, the main button says "Start" but continues counting overtime;
+  "Resume" or resetting the stage might be clearer.
+- The chime's AudioContext is created from a timer, not a click; some browsers keep it suspended. Creating it on
+  the first Start press would make the chime more reliable.
+- Classroom mode still has no component tests (needs a DOM library such as happy-dom: propose first).
+
 ## 2026-12-04
 
 Checks run before pushing: `npm ci`, `npm run lint`, `npm test` (47 → 59 tests), `npm run build`,

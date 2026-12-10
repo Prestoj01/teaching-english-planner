@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Doodle } from './Doodle'
 import { Icon } from './Icon'
+import { LoadBoundary } from './LoadBoundary'
 import { TagEditor } from './TagEditor'
 import { Timeline } from './Timeline'
 import { FRAMEWORK_INFO } from '../data/frameworks'
@@ -73,10 +74,12 @@ export function PlanView({ plan, saved, onChange, onSave, onRegenerate, onUndo, 
 
   return (
     <article className="card plan taped taped-right">
-      <Suspense fallback={null}>
-        {handouts && <Handouts plan={plan} onClose={() => setHandouts(false)} />}
-        {teaching && <ClassroomMode plan={plan} onClose={() => setTeaching(false)} />}
-      </Suspense>
+      <LoadBoundary onDismiss={() => { setHandouts(false); setTeaching(false) }}>
+        <Suspense fallback={null}>
+          {handouts && <Handouts plan={plan} onClose={() => setHandouts(false)} />}
+          {teaching && <ClassroomMode plan={plan} onClose={() => setTeaching(false)} />}
+        </Suspense>
+      </LoadBoundary>
       <div className="toolbar no-print">
         <div className="toolbar-group">
           <button className="teach" onClick={() => setTeaching(true)} disabled={plan.stages.length === 0}><Icon name="play" /> Teach this lesson</button>

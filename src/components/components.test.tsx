@@ -6,6 +6,7 @@ import { About } from './About'
 import { formatClock } from './ClassroomMode'
 import { DEFAULT_REQUEST, validateRequest } from './LessonForm'
 import { Library } from './Library'
+import { LoadBoundary } from './LoadBoundary'
 import { Settings } from './Settings'
 import { MiniTimeline, studentShare, Timeline } from './Timeline'
 
@@ -106,5 +107,14 @@ describe('lesson form validation', () => {
     expect(errorFor({ classSize: 0 })).toBe('Class size must be at least 1')
     expect(errorFor({ classSize: 2.5 })).toBe('Class size must be a whole number')
     expect(errorFor({ classSize: Number.NaN })).toBe('Enter how many students are in the class')
+  })
+})
+
+describe('LoadBoundary', () => {
+  it('renders its children when nothing has failed', () => {
+    expect(renderToString(<LoadBoundary onDismiss={noop}><p>ok</p></LoadBoundary>)).toBe('<p>ok</p>')
+  })
+  it('switches to the failure note when a child throws', () => {
+    expect(LoadBoundary.getDerivedStateFromError()).toEqual({ failed: true })
   })
 })
