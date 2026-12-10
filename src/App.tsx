@@ -317,7 +317,7 @@ export default function App() {
             }
           />
         )}
-        {tab === 'settings' && <Settings settings={settings} onSave={(s) => { setSettings(s); if (!saveSettings(s)) setStorageError(true) }} />}
+        {tab === 'settings' && <Settings settings={settings} onSave={(s) => { setSettings(s); const ok = saveSettings(s); if (!ok) setStorageError(true); return ok }} />}
         {tab === 'about' && <About />}
       </main>
 

@@ -18,6 +18,7 @@ const make = (over: Partial<LessonRequest>, tags: string[] = [], id = 'a'): Less
   return { ...generateTemplatePlan(request), id, createdAt: '2026-11-01', updatedAt: '2026-11-01', source: 'template', request, tags }
 }
 const noop = () => {}
+const saveOk = () => true
 
 describe('timeline maths', () => {
   const stages = make({}).stages
@@ -72,8 +73,8 @@ describe('Library', () => {
 
 describe('Settings and About', () => {
   it('Settings shows whether AI is on', () => {
-    expect(renderToString(<Settings settings={{ apiKey: '', model: 'claude-opus-5-5' }} onSave={noop} />)).toContain('AI is off')
-    expect(renderToString(<Settings settings={{ apiKey: 'sk-ant-x', model: 'claude-opus-5-5' }} onSave={noop} />)).toContain('AI is on')
+    expect(renderToString(<Settings settings={{ apiKey: '', model: 'claude-opus-5-5' }} onSave={saveOk} />)).toContain('AI is off')
+    expect(renderToString(<Settings settings={{ apiKey: 'sk-ant-x', model: 'claude-opus-5-5' }} onSave={saveOk} />)).toContain('AI is on')
   })
   it('About lists all five frameworks', () => {
     const html = renderToString(<About />)

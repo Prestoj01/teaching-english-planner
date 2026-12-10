@@ -6,13 +6,16 @@ import type { Settings as SettingsType } from '../storage'
 
 interface Props {
   settings: SettingsType
-  onSave: (s: SettingsType) => void
+  /** Returns false if the browser refused to store the settings. */
+  onSave: (s: SettingsType) => boolean
 }
 
 export function Settings({ settings, onSave }: Props) {
   const [draft, setDraft] = useState(settings)
   const [show, setShow] = useState(false)
-  const [saved, setSaved] = useState(false)
+  // What happened on the last save: shown next to the buttons until the teacher edits again.
+  const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle')
+  const save = (s: SettingsType) => setStatus(onSave(s) ? 'saved' : 'failed')
 
   return (
     <section className="settings-page">
@@ -37,7 +40,7 @@ export function Settings({ settings, onSave }: Props) {
             type={show ? 'text' : 'password'}
             autoComplete="off"
             value={draft.apiKey}
-            onChange={(e) => { setDraft({ ...draft, apiKey: e.target.value.trim() }); setSaved(false) }}
+            onChange={(e) => { setDraft({ ...draft, apiKey: e.target.value.trim() }); setStatus('idle') }}
             placeholder="sk-ant-…"
           />
           <button type="button" className="secondary small" onClick={() => setShow((s) => !s)}><Icon name={show ? 'eyeOff' : 'eye'} size={14} /> {show ? 'Hide' : 'Show'}</button>
@@ -46,20 +49,23 @@ export function Settings({ settings, onSave }: Props) {
 
       <label>
         Model
-        <select value={draft.model} onChange={(e) => { setDraft({ ...draft, model: e.target.value as AiModelId }); setSaved(false) }}>
+        <select value={draft.model} onChange={(e) => { setDraft({ ...draft, model: e.target.value as AiModelId }); setStatus('idle') }}>
           {AI_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
         </select>
       </label>
 
       <div className="actions">
-        <button onClick={() => { onSave(draft); setSaved(true) }}>Save settings</button>
+        <button onClick={() => save(draft)}>Save settings</button>
         <button
           className="secondary"
-          onClick={() => { const cleared = { ...draft, apiKey: '' }; setDraft(cleared); onSave(cleared); setSaved(true) }}
+          onClick={() => { const cleared = { ...draft, apiKey: '' }; setDraft(cleared); save(cleared) }}
         >
           Remove key
         </button>
-        {saved && <span className="hint confirm" role="status"><Icon name="check" size={14} /> Saved</span>}
+        {status === 'saved' && <span className="hint confirm" role="status"><Icon name="check" size={14} /> Saved</span>}
+        {status === 'failed' && (
+          <span className="error" role="alert">Not saved: this browser refused to store it. It will work until you close this tab.</span>
+        )}
       </div>
       </div>
 
