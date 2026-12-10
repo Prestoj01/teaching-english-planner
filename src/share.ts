@@ -28,9 +28,30 @@ function fromBase64Url(s: string): Uint8Array<ArrayBuffer> {
   return out
 }
 
-async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream): Promise<Uint8Array<ArrayBuffer>> {
-  const out = new Blob([bytes]).stream().pipeThrough(stream)
-  return new Uint8Array(await new Response(out).arrayBuffer())
+/**
+ * A typical plan is about 20 KB of JSON. Decoding stops past this size, so a short but maliciously
+ * crafted link (a "zip bomb") can't expand into hundreds of megabytes and freeze the tab.
+ */
+export const MAX_SHARE_JSON_BYTES = 1024 * 1024
+
+async function pipe(bytes: Uint8Array<ArrayBuffer>, stream: CompressionStream | DecompressionStream, maxBytes = Infinity): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > maxBytes) {
+      await reader.cancel()
+      throw new Error('Shared plan is too large')
+    }
+    chunks.push(value)
+  }
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const c of chunks) { out.set(c, offset); offset += c.byteLength }
+  return out
 }
 
 /** The hash fragment for a plan, e.g. "share=eJy…". */
@@ -48,7 +69,7 @@ export async function decodeShare(hash: string): Promise<SharedPlan | null> {
   const h = hash.replace(/^#/, '')
   if (!h.startsWith(PREFIX)) return null
   try {
-    const json = new TextDecoder().decode(await pipe(fromBase64Url(h.slice(PREFIX.length)), new DecompressionStream('deflate-raw')))
+    const json = new TextDecoder().decode(await pipe(fromBase64Url(h.slice(PREFIX.length)), new DecompressionStream('deflate-raw'), MAX_SHARE_JSON_BYTES))
     const parsed = SharedPlanSchema.safeParse(JSON.parse(json))
     return parsed.success ? parsed.data : null
   } catch {

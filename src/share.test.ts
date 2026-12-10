@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateTemplatePlan } from './generator/templateGenerator'
-import { decodeShare, encodeShare, isShareHash } from './share'
+import { decodeShare, encodeShare, isShareHash, MAX_SHARE_JSON_BYTES } from './share'
 import { LessonPlanSchema, type LessonRequest } from './schema'
 
 const request: LessonRequest = {
@@ -24,6 +24,13 @@ describe('share links', () => {
     expect(await decodeShare(`#${hash.slice(0, 60)}`)).toBeNull()
     expect(await decodeShare('#share=not-real')).toBeNull()
     expect(await decodeShare('#library')).toBeNull()
+  })
+  it('rejects a valid plan that expands past the size limit', async () => {
+    // Compresses to a short link, but decodes to more than the limit allows.
+    const bloated = { ...shared, request: { ...request, notes: 'x'.repeat(MAX_SHARE_JSON_BYTES) } }
+    const hash = await encodeShare(bloated)
+    expect(hash.length).toBeLessThan(10_000)
+    expect(await decodeShare(`#${hash}`)).toBeNull()
   })
 })
 
