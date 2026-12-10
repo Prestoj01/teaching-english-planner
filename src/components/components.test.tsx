@@ -94,6 +94,12 @@ describe('lesson form validation', () => {
   it('treats a topic of only spaces as missing', () => {
     expect(errorFor({ topic: '   ' })).toBe('Give the lesson a topic')
   })
+  it('says which field to fix', () => {
+    const r = validateRequest({ ...DEFAULT_REQUEST, classSize: 0 })
+    expect(!r.ok && r.field).toBe('classSize')
+    const t = validateRequest({ ...DEFAULT_REQUEST, topic: ' ' })
+    expect(!t.ok && t.field).toBe('topic')
+  })
   it('names the field and range in number errors', () => {
     expect(errorFor({ durationMinutes: 0 })).toBe('Lessons must be at least 15 minutes long')
     expect(errorFor({ durationMinutes: 500 })).toBe('Lessons can be at most 180 minutes long')

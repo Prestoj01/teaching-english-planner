@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Icon } from './Icon'
 import { tiltHandlers } from '../useTilt'
 import { FRAMEWORK_INFO, suggestFramework } from '../data/frameworks'
@@ -27,12 +27,20 @@ export const DEFAULT_REQUEST: LessonRequest = {
   notes: '',
 }
 
-/** Checks the form before generating. A topic of only spaces counts as missing. */
-export function validateRequest(req: LessonRequest): { ok: true; request: LessonRequest } | { ok: false; error: string } {
+type Validation = { ok: true; request: LessonRequest } | { ok: false; error: string; field?: keyof LessonRequest }
+
+/** Checks the form before generating. A topic of only spaces counts as missing. `field` names the input to fix. */
+export function validateRequest(req: LessonRequest): Validation {
   const parsed = LessonRequestSchema.safeParse({ ...req, topic: req.topic.trim() })
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Please check the form.' }
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    const field = issue?.path[0]
+    return { ok: false, error: issue?.message ?? 'Please check the form.', field: typeof field === 'string' && field in req ? (field as keyof LessonRequest) : undefined }
+  }
   return { ok: true, request: parsed.data }
 }
+
+const ERROR_ID = 'lesson-form-error'
 
 interface Props {
   initial: LessonRequest
@@ -44,6 +52,11 @@ interface Props {
 export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
   const [req, setReq] = useState<LessonRequest>(initial)
   const [error, setError] = useState('')
+  const [errorField, setErrorField] = useState<keyof LessonRequest | undefined>()
+  const formRef = useRef<HTMLFormElement>(null)
+  // Marks the input that failed validation and links it to the message, for screen readers.
+  const invalid = (field: keyof LessonRequest) =>
+    errorField === field ? { 'aria-invalid': true, 'aria-describedby': ERROR_ID } : {}
   const [frameworkTouched, setFrameworkTouched] = useState(false)
 
   function update<K extends keyof LessonRequest>(key: K, value: LessonRequest[K]) {
@@ -61,22 +74,25 @@ export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
     const result = validateRequest(req)
     if (!result.ok) {
       setError(result.error)
+      setErrorField(result.field)
+      if (result.field) formRef.current?.querySelector<HTMLElement>(`[name="${result.field}"]`)?.focus()
       return
     }
     setError('')
+    setErrorField(undefined)
     onGenerate(result.request, mode)
   }
 
   const fw = FRAMEWORK_INFO[req.framework]
 
   return (
-    <form className="card form taped reveal" aria-label="Lesson details" onSubmit={(e) => { e.preventDefault(); submit('template') }}>
+    <form ref={formRef} className="card form taped reveal" aria-label="Lesson details" onSubmit={(e) => { e.preventDefault(); submit('template') }}>
 
       <fieldset className="group">
         <legend>What you're teaching</legend>
         <label className="span-2">
           Topic
-          <input value={req.topic} onChange={(e) => update('topic', e.target.value)} placeholder="e.g. Food and restaurants" />
+          <input name="topic" {...invalid('topic')} value={req.topic} onChange={(e) => update('topic', e.target.value)} placeholder="e.g. Food and restaurants" />
         </label>
 
         <label className="span-2">
@@ -128,7 +144,7 @@ export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
 
         <label>
           Class size
-          <input type="number" min={1} max={60} value={req.classSize} onChange={(e) => update('classSize', Number(e.target.value))} />
+          <input name="classSize" {...invalid('classSize')} type="number" min={1} max={60} value={req.classSize} onChange={(e) => update('classSize', Number(e.target.value))} />
         </label>
 
         <label>
@@ -144,7 +160,7 @@ export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
         <legend>Shape of the lesson</legend>
         <label>
           Length (minutes)
-          <input type="number" min={15} max={180} step={5} value={req.durationMinutes} onChange={(e) => update('durationMinutes', Number(e.target.value))} />
+          <input name="durationMinutes" {...invalid('durationMinutes')} type="number" min={15} max={180} step={5} value={req.durationMinutes} onChange={(e) => update('durationMinutes', Number(e.target.value))} />
         </label>
 
         <label className="span-3">
@@ -153,7 +169,7 @@ export function LessonForm({ initial, aiAvailable, busy, onGenerate }: Props) {
         </label>
       </fieldset>
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p id={ERROR_ID} className="error" role="alert">{error}</p>}
 
       <div className="actions cta-row">
         <button type="submit" className="cta" disabled={busy}>Generate plan <Icon name="arrowRight" /></button>

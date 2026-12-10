@@ -329,6 +329,7 @@ input, select, textarea {
   background: var(--field); color: var(--ink); width: 100%;
 }
 textarea { resize: vertical; }
+input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
 ::placeholder { color: var(--placeholder); opacity: 1; }
 .mono { font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: 0.02em; }
 .input-group { --pad: 4px; display: flex; align-items: center; gap: var(--s-1); padding: var(--pad); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--field); }
