@@ -65,8 +65,16 @@ export function saveSettings(s: Settings): boolean {
   }
 }
 
+/**
+ * Largest backup file we'll read. A typical plan is about 10 KB, so this fits hundreds of lessons,
+ * while stopping a wrong (huge) file from freezing the tab during parsing.
+ */
+export const MAX_IMPORT_BYTES = 5 * 1024 * 1024
+export const IMPORT_TOO_LARGE = 'That file is too large to be a lesson backup (the limit is 5 MB).'
+
 /** Validate an imported backup file. Returns the plans or throws a readable error. */
 export function parseImport(text: string): LessonPlan[] {
+  if (text.length > MAX_IMPORT_BYTES) throw new Error(IMPORT_TOO_LARGE)
   let json: unknown
   try {
     json = JSON.parse(text)

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadSettings, savePlans, saveSettings } from './storage'
+import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, loadSettings, parseImport, savePlans, saveSettings } from './storage'
 
 function fakeStorage(setItem: (k: string, v: string) => void = () => {}) {
   const data = new Map<string, string>()
@@ -47,5 +47,18 @@ describe('loadSettings', () => {
     expect(loadSettings().apiKey).toBe('')
     withSaved('{not json')
     expect(loadSettings().model).toBe('claude-opus-5-5')
+  })
+})
+
+describe('parseImport', () => {
+  it('rejects text that is not JSON or not lesson plans', () => {
+    expect(() => parseImport('{not json')).toThrow('not valid JSON')
+    expect(() => parseImport('[{"hello":1}]')).toThrow('does not contain lesson plans')
+  })
+  it('refuses a file over the size limit before parsing it', () => {
+    expect(() => parseImport(' '.repeat(MAX_IMPORT_BYTES + 1))).toThrow(IMPORT_TOO_LARGE)
+  })
+  it('accepts an empty backup', () => {
+    expect(parseImport('[]')).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import { downloadFile } from '../export'
 import { Doodle } from './Doodle'
 import { Icon } from './Icon'
 import { MiniTimeline } from './Timeline'
-import { parseImport } from '../storage'
+import { IMPORT_TOO_LARGE, MAX_IMPORT_BYTES, parseImport } from '../storage'
 import { CEFR_LEVELS, FOCUS_TYPES, type LessonPlan } from '../schema'
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
 
 export function Library({ plans, onOpen, onDelete, onDuplicate, onImport, initialQuery = '' }: Props) {
   const [query, setQuery] = useState(initialQuery)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   // Filters: OR within a group, AND across groups. Only values that exist in the library are offered.
@@ -40,12 +40,17 @@ export function Library({ plans, onOpen, onDelete, onDuplicate, onImport, initia
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
   async function handleImport(file: File) {
+    // Checked before reading, so a wrong multi-gigabyte file is never loaded into memory.
+    if (file.size > MAX_IMPORT_BYTES) {
+      setMessage({ text: IMPORT_TOO_LARGE, failed: true })
+      return
+    }
     try {
       const imported = parseImport(await file.text())
       onImport(imported)
-      setMessage(`Imported ${imported.length} lesson${imported.length === 1 ? '' : 's'}.`)
+      setMessage({ text: `Imported ${imported.length} lesson${imported.length === 1 ? '' : 's'}.`, failed: false })
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Import failed.')
+      setMessage({ text: e instanceof Error ? e.message : 'Import failed.', failed: true })
     }
   }
 
@@ -74,7 +79,9 @@ export function Library({ plans, onOpen, onDelete, onDuplicate, onImport, initia
           hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = '' }}
         />
-        {message && <span key={message} className="hint confirm" role="status">{message}</span>}
+        {message && (message.failed
+          ? <span key={message.text} className="error" role="alert">{message.text}</span>
+          : <span key={message.text} className="hint confirm" role="status">{message.text}</span>)}
       </div>
 
       {plans.length > 1 && (
