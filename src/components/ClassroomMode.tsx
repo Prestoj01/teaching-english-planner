@@ -20,10 +20,15 @@ export function stageProgress(remainingSeconds: number, stageSeconds: number): n
   return Math.min(1, Math.max(0, 1 - remainingSeconds / stageSeconds))
 }
 
-/** A soft two-note chime made with Web Audio, so there's no sound file to download. */
-function chime() {
+/**
+ * A soft two-note chime made with Web Audio, so there's no sound file to download.
+ * Pass the context opened on the Start press: browsers often keep a context created later, from a timer,
+ * suspended (silent) because no click started it. Without one, a short-lived context is tried instead.
+ */
+function chime(shared?: AudioContext | null) {
   try {
-    const ctx = new AudioContext()
+    const ctx = shared ?? new AudioContext()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
     ;[659.25, 880].forEach((freq, i) => {
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
@@ -37,7 +42,7 @@ function chime() {
       osc.start(t)
       osc.stop(t + 1.3)
     })
-    setTimeout(() => ctx.close(), 2000)
+    if (!shared) setTimeout(() => ctx.close().catch(() => {}), 2000)
   } catch { /* no audio available: the visual cue is enough */ }
 }
 
@@ -59,6 +64,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
   remainingRef.current = remaining
   const endAt = useRef<number | null>(null)
   const chimed = useRef(false)
+  const audio = useRef<AudioContext | null>(null)
   const root = useRef<HTMLDivElement>(null)
   useFocusTrap(root)
 
@@ -76,7 +82,20 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
     chimed.current = false
   }, [stages])
 
+  /** Opens (or wakes) the audio context from a key press or click, when the browser allows sound to start. */
+  const prepareAudio = useCallback(() => {
+    try {
+      if (!audio.current || audio.current.state === 'closed') audio.current = new AudioContext()
+      if (audio.current.state === 'suspended') audio.current.resume().catch(() => {})
+    } catch { /* no Web Audio: the chime falls back to its own context, or stays silent */ }
+  }, [])
+  useEffect(() => () => {
+    audio.current?.close().catch(() => {})
+    audio.current = null
+  }, [])
+
   const toggle = useCallback(() => {
+    prepareAudio()
     setRunning((r) => {
       if (r) { endAt.current = null; return false }
       endAt.current = Date.now() + remainingRef.current * 1000
@@ -84,7 +103,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
     })
     // Either starting or pausing: both mean the countdown has run on this stage.
     setStarted(true)
-  }, [])
+  }, [prepareAudio])
 
   const addMinute = useCallback(() => {
     setRemaining((s) => s + 60)
@@ -101,7 +120,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
       setRemaining(left)
       if (left <= 0 && !chimed.current) {
         chimed.current = true
-        if (sound) chime()
+        if (sound) chime(audio.current)
       }
     }, 250)
     return () => clearInterval(id)
@@ -200,7 +219,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
         <button className="secondary" onClick={addMinute}><Icon name="plus" /> 1 min</button>
         <button className="secondary" onClick={() => goTo(index + 1)} disabled={index === stages.length - 1}>Next <Icon name="arrowRight" /></button>
         <span className="spacer" />
-        <label className="check"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> Chime</label>
+        <label className="check"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); if (e.target.checked) prepareAudio() }} /> Chime</label>
         {document.fullscreenEnabled && (
           <button className="secondary" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : root.current?.requestFullscreen())}>Full screen</button>
         )}
