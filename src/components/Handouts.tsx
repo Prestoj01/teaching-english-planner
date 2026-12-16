@@ -31,6 +31,9 @@ export function Handouts({ plan, onClose }: { plan: LessonPlan; onClose: () => v
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      // Some browsers (several on mobile) never fire afterprint, so don't let handout-only printing
+      // outlive the panel and turn the next Print of the plan into a print of nothing.
+      document.documentElement.classList.remove('print-handouts')
       previous?.focus()
     }
   }, [onClose])

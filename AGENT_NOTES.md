@@ -3,6 +3,39 @@
 Notes from the daily code-improvement agent (Claude, run on a schedule for Preston).
 Each run adds a dated entry. The newest date is how the agent picks which repo to work on next.
 
+## 2026-12-16
+
+Checks run before pushing: `npm ci`, `npm run lint`, `npm test` (68 → 79 tests), `npm run build`,
+and a headless-Chromium pass over the built site (`vite preview`): plan, library, settings and about pages render
+with no console errors, plus a scenario for each change below (decimal minutes then reload, a damaged lesson in
+storage, classroom timer with a fake clock, chime context tracking, a blocked lazy chunk then a retry, no
+CompressionStream, print without afterprint).
+
+Changes:
+- Data loss fix: typing a decimal (e.g. 2.5) into a stage's minutes saved a non-integer, which fails `StageSchema`.
+  On the next visit `loadPlans` returned `[]` and the save effect wrote `[]` over the whole library. The input now
+  goes through `wholeMinutes` (whole number, 0 or more).
+- `loadPlans` parses lessons one at a time: readable ones load, damaged ones are copied to
+  `esl-planner:plans:unreadable` instead of being erased by the next save.
+- Classroom mode: the main button says Resume (not Start) after time is up and paused (`started` flag); a
+  0-minute stage no longer gives a NaN progress width (`stageProgress`).
+- Chime: one AudioContext is opened on the Start press (a user gesture) and reused, so browsers don't keep it
+  suspended; closed on exit.
+- `retryableLazy` replaces `lazy()` for ClassroomMode and Handouts: after a failed download, dismissing the note
+  lets the next open fetch the chunk again (checked: Chromium re-fetches a failed dynamic import).
+- Share link: if `encodeShare` fails (no CompressionStream in older browsers) a note says so instead of nothing happening.
+- Handouts: the `print-handouts` class is removed when the panel closes, since some browsers never fire
+  `afterprint` and the class hides `.app` in print.
+
+Ideas for later:
+- The set-aside lessons in `esl-planner:plans:unreadable` are only reachable from devtools. A "Download unreadable
+  lessons" link in My lessons (shown only when the key exists) would let a teacher recover them.
+- Opening a share link in a browser without DecompressionStream says the link is "damaged"; it could say the
+  browser is too old instead.
+- Library card dates show day and month only; lessons from an earlier year are ambiguous, and an imported
+  `updatedAt` that isn't a date shows "Invalid Date".
+- Classroom mode still has no component tests (needs a DOM library such as happy-dom: propose first).
+
 ## 2026-12-10
 
 Checks run before pushing: `npm ci`, `npm run lint`, `npm test` (59 → 68 tests), `npm run build`,
