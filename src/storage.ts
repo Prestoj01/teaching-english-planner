@@ -14,15 +14,53 @@ export interface Settings {
 
 const DEFAULT_SETTINGS: Settings = { apiKey: '', model: 'claude-opus-5-5' }
 
-export function loadPlans(): LessonPlan[] {
+/** Where lessons that no longer match the schema are set aside, so they aren't erased by the next save. */
+export const UNREADABLE_KEY = 'esl-planner:plans:unreadable'
+
+/** Adds entries to the set-aside list (skipping ones already there). Best effort: storage may be full. */
+function setAside(items: unknown[]) {
   try {
-    const raw = localStorage.getItem(PLANS_KEY)
-    if (!raw) return []
-    const parsed = z.array(LessonPlanSchema).safeParse(JSON.parse(raw))
-    return parsed.success ? parsed.data : []
+    const prev: unknown = JSON.parse(localStorage.getItem(UNREADABLE_KEY) ?? '[]')
+    const kept = Array.isArray(prev) ? prev : []
+    const seen = new Set(kept.map((x) => JSON.stringify(x)))
+    const added = items.filter((x) => !seen.has(JSON.stringify(x)))
+    if (added.length) localStorage.setItem(UNREADABLE_KEY, JSON.stringify([...kept, ...added]))
+  } catch { /* nothing more we can do */ }
+}
+
+/**
+ * Reads saved lessons one by one. A single damaged lesson used to make the whole list fail to parse,
+ * so the library looked empty and the next save wrote that empty list over everything. Now the
+ * readable lessons load, and any that don't are copied to UNREADABLE_KEY instead of being lost.
+ */
+export function loadPlans(): LessonPlan[] {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(PLANS_KEY)
   } catch {
     return []
   }
+  if (!raw) return []
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    setAside([raw])
+    return []
+  }
+  if (!Array.isArray(json)) {
+    setAside([json])
+    return []
+  }
+  const plans: LessonPlan[] = []
+  const unreadable: unknown[] = []
+  for (const item of json) {
+    const parsed = LessonPlanSchema.safeParse(item)
+    if (parsed.success) plans.push(parsed.data)
+    else unreadable.push(item)
+  }
+  if (unreadable.length) setAside(unreadable)
+  return plans
 }
 
 /**
