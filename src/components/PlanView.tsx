@@ -72,7 +72,15 @@ export function PlanView({ plan, saved, onChange, onSave, onRegenerate, onUndo, 
   }
   /** Copies a link that contains the whole plan. Falls back to showing the link if the clipboard is blocked. */
   async function share() {
-    const url = `${location.origin}${location.pathname}#${await encodeShare(plan)}`
+    let url: string
+    try {
+      url = `${location.origin}${location.pathname}#${await encodeShare(plan)}`
+    } catch (e) {
+      // Older browsers lack CompressionStream; say so rather than let the button silently do nothing.
+      console.error('Could not build a share link', e)
+      onNotice?.("This browser can't make share links. Use Print or .md to send the plan instead.", false)
+      return
+    }
     try {
       await navigator.clipboard.writeText(url)
       onNotice?.('Link copied. Anyone who opens it gets their own copy of this plan.', false)
