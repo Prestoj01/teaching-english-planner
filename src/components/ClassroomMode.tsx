@@ -11,6 +11,15 @@ export function formatClock(seconds: number): string {
   return `${seconds < 0 ? '−' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+/**
+ * How far through the stage the countdown is, from 0 to 1. A stage of 0 minutes counts as finished
+ * (dividing by its length would give NaN and break the progress bar and ring).
+ */
+export function stageProgress(remainingSeconds: number, stageSeconds: number): number {
+  if (stageSeconds <= 0) return 1
+  return Math.min(1, Math.max(0, 1 - remainingSeconds / stageSeconds))
+}
+
 /** A soft two-note chime made with Web Audio, so there's no sound file to download. */
 function chime() {
   try {
@@ -41,6 +50,9 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
   const [index, setIndex] = useState(0)
   const [remaining, setRemaining] = useState(() => (stages[0]?.minutes ?? 0) * 60)
   const [running, setRunning] = useState(false)
+  // Whether the countdown has been started on this stage, so the button reads Resume (not Start) once paused,
+  // including after time is up, when pressing it carries on counting the overtime.
+  const [started, setStarted] = useState(false)
   const [sound, setSound] = useState(true)
   // The latest remaining time, readable from event handlers without waiting for a re-render.
   const remainingRef = useRef(remaining)
@@ -51,7 +63,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
   useFocusTrap(root)
 
   const stage = stages[index]
-  const total = stage ? stage.minutes * 60 : 1
+  const total = stage ? stage.minutes * 60 : 0
 
   const goTo = useCallback((i: number) => {
     if (i < 0 || i >= stages.length) return
@@ -59,6 +71,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
     setRemaining(stages[i].minutes * 60)
     remainingRef.current = stages[i].minutes * 60
     setRunning(false)
+    setStarted(false)
     endAt.current = null
     chimed.current = false
   }, [stages])
@@ -69,6 +82,8 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
       endAt.current = Date.now() + remainingRef.current * 1000
       return true
     })
+    // Either starting or pausing: both mean the countdown has run on this stage.
+    setStarted(true)
   }, [])
 
   const addMinute = useCallback(() => {
@@ -135,7 +150,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
   }, [])
 
   if (!stage) return null
-  const progress = Math.min(1, Math.max(0, 1 - remaining / total))
+  const progress = stageProgress(remaining, total)
   const over = remaining <= 0
   const R = 88
   const C = 2 * Math.PI * R
@@ -181,7 +196,7 @@ export function ClassroomMode({ plan, onClose }: { plan: LessonPlan; onClose: ()
 
       <footer className="class-controls">
         <button className="secondary" onClick={() => goTo(index - 1)} disabled={index === 0}><Icon name="arrowLeft" /> Previous</button>
-        <button className="cta" onClick={toggle}>{running ? 'Pause' : remaining < total && !over ? 'Resume' : 'Start'} <kbd>space</kbd></button>
+        <button className="cta" onClick={toggle}>{running ? 'Pause' : started ? 'Resume' : 'Start'} <kbd>space</kbd></button>
         <button className="secondary" onClick={addMinute}><Icon name="plus" /> 1 min</button>
         <button className="secondary" onClick={() => goTo(index + 1)} disabled={index === stages.length - 1}>Next <Icon name="arrowRight" /></button>
         <span className="spacer" />

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { generateTemplatePlan } from '../generator/templateGenerator'
 import type { LessonPlan, LessonRequest } from '../schema'
 import { About } from './About'
-import { formatClock } from './ClassroomMode'
+import { formatClock, stageProgress } from './ClassroomMode'
 import { DEFAULT_REQUEST, validateRequest } from './LessonForm'
 import { Library } from './Library'
 import { LoadBoundary } from './LoadBoundary'
@@ -43,6 +43,14 @@ describe('classroom clock', () => {
     expect(formatClock(540)).toBe('9:00')
     expect(formatClock(65.4)).toBe('1:05')
     expect(formatClock(-30)).toBe('−0:30')
+  })
+  it('measures progress through a stage, clamped to 0–1', () => {
+    expect(stageProgress(600, 600)).toBe(0)
+    expect(stageProgress(150, 600)).toBe(0.75)
+    expect(stageProgress(-30, 600)).toBe(1)
+  })
+  it('treats a 0-minute stage as finished instead of returning NaN', () => {
+    expect(stageProgress(0, 0)).toBe(1)
   })
 })
 
