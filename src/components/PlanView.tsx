@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { Doodle } from './Doodle'
 import { Icon } from './Icon'
 import { LoadBoundary } from './LoadBoundary'
@@ -7,6 +7,7 @@ import { Timeline } from './Timeline'
 import { FRAMEWORK_INFO } from '../data/frameworks'
 import { downloadFile, planToMarkdown, slugify } from '../export'
 import { encodeShare } from '../share'
+import { retryableLazy } from '../retryableLazy'
 import { INTERACTIONS, type Interaction, type LessonPlan, type Stage } from '../schema'
 
 interface Props {
@@ -22,9 +23,9 @@ interface Props {
   onNotice?: (message: string, undoable?: boolean) => void
 }
 
-// Only downloaded when first opened.
-const ClassroomMode = lazy(() => import('./ClassroomMode').then((m) => ({ default: m.ClassroomMode })))
-const Handouts = lazy(() => import('./Handouts').then((m) => ({ default: m.Handouts })))
+// Only downloaded when first opened. If a download fails, dismissing the note lets the next open try again.
+const ClassroomMode = retryableLazy(() => import('./ClassroomMode').then((m) => m.ClassroomMode))
+const Handouts = retryableLazy(() => import('./Handouts').then((m) => m.Handouts))
 
 /**
  * Reads the stage-minutes input as a whole number of minutes, 0 or more. Stored plans must have whole
@@ -84,7 +85,7 @@ export function PlanView({ plan, saved, onChange, onSave, onRegenerate, onUndo, 
 
   return (
     <article className="card plan taped taped-right">
-      <LoadBoundary onDismiss={() => { setHandouts(false); setTeaching(false) }}>
+      <LoadBoundary onDismiss={() => { setHandouts(false); setTeaching(false); ClassroomMode.retry(); Handouts.retry() }}>
         <Suspense fallback={null}>
           {handouts && <Handouts plan={plan} onClose={() => setHandouts(false)} />}
           {teaching && <ClassroomMode plan={plan} onClose={() => setTeaching(false)} />}

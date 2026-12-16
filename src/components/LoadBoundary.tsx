@@ -23,7 +23,7 @@ export class LoadBoundary extends Component<{ children: ReactNode; onDismiss: ()
       <div className="no-print">
         <ErrorNote
           title="That part of the planner didn't load"
-          message="Check your internet connection. If the site was just updated, save your lesson, then reload the page."
+          message="Check your internet connection, then dismiss this note and try again. If the site was just updated, save your lesson, then reload the page."
           hint={null}
           onDismiss={() => { this.props.onDismiss(); this.setState({ failed: false }) }}
         />
