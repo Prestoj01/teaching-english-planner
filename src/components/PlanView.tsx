@@ -26,6 +26,16 @@ interface Props {
 const ClassroomMode = lazy(() => import('./ClassroomMode').then((m) => ({ default: m.ClassroomMode })))
 const Handouts = lazy(() => import('./Handouts').then((m) => ({ default: m.Handouts })))
 
+/**
+ * Reads the stage-minutes input as a whole number of minutes, 0 or more. Stored plans must have whole
+ * minutes (see StageSchema), so a typed "2.5" or "-3" must not reach the plan: it would make the saved
+ * library unreadable on the next visit.
+ */
+export function wholeMinutes(value: string): number {
+  const n = Math.round(Number(value))
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+
 const BLANK_STAGE: Stage = {
   name: 'New stage', minutes: 5, interaction: 'S-S', aim: '', teacherProcedure: [], studentActivity: '', materials: [],
 }
@@ -180,7 +190,7 @@ export function PlanView({ plan, saved, onChange, onSave, onRegenerate, onUndo, 
                 </td>
                 <td>
                   {editing ? (
-                    <input className="minutes" type="number" min={1} value={s.minutes} onChange={(e) => setStage(i, { minutes: Number(e.target.value) })} />
+                    <input className="minutes" type="number" min={1} step={1} inputMode="numeric" aria-label={`Minutes for ${s.name}`} value={s.minutes} onChange={(e) => setStage(i, { minutes: wholeMinutes(e.target.value) })} />
                   ) : (
                     `${s.minutes}′`
                   )}
